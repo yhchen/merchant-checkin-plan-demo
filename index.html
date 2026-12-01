@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>簽到方案｜商戶端</title>
+  <style>
+    :root {
+      color: #303133;
+      background: #fff;
+      font: 14px/1.5 "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --primary: #1890ff;
+      --line: #ebeef5;
+      --input-line: #dcdfe6;
+      --muted: #606266;
+      --success: #67c23a;
+      --danger: #ff4949;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    h1, h2, p { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 20px;
+      border-bottom: 1px solid var(--line); color: var(--muted);
+    }
+    .breadcrumb span:first-child { color: #303133; }
+    main { padding: 20px; }
+    .toolbar {
+      display: flex; align-items: end; justify-content: space-between; gap: 12px;
+      border-bottom: 2px solid #e4e7ed; margin-bottom: 16px;
+    }
+    .toolbar h1 {
+      position: relative; margin-bottom: -2px; padding: 9px 0; font-size: 14px;
+      font-weight: 600; color: var(--primary); border-bottom: 2px solid var(--primary);
+    }
+    .toolbar .btn { margin-bottom: 7px; }
+    .btn {
+      padding: 9px 16px; border: 1px solid var(--input-line); border-radius: 4px;
+      background: #fff; color: var(--muted); line-height: 1.25; white-space: nowrap;
+    }
+    .btn:hover { color: var(--primary); border-color: #acd7ff; background: #e8f4ff; }
+    .btn.primary { color: #fff; background: var(--primary); border-color: var(--primary); }
+    .btn.success { color: #fff; background: var(--success); border-color: var(--success); }
+    .btn.danger { color: #fff; background: var(--danger); border-color: var(--danger); }
+    .btn.primary:hover, .btn.success:hover, .btn.danger:hover { filter: brightness(.94); }
+    .btn.small { padding: 6px 11px; font-size: 12px; }
+    .table-scroll { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; color: var(--muted); }
+    th, td { border: 1px solid var(--line); padding: 11px 12px; text-align: left; vertical-align: middle; }
+    th { background: #f5f7fa; color: #606266; font-weight: 600; }
+    .list { min-width: 850px; }
+    .list th:first-child { width: 64px; }
+    .list th:nth-child(2) { width: 18%; }
+    .list th:nth-child(4) { width: 13%; }
+    .list th:nth-child(5), .list th:nth-child(6) { width: 95px; }
+    .list th:last-child { width: 260px; }
+    .list tbody tr:nth-child(even) { background: #fafafa; }
+    .list tbody tr:hover { background: #f5f7fa; }
+    .list td:nth-child(2) { color: #303133; overflow-wrap: anywhere; }
+    .list td:last-child { white-space: nowrap; }
+    .list td:last-child button + button { margin-left: 6px; }
+    .secondary { display: block; color: #909399; font-size: 12px; }
+    .empty { text-align: center; height: 72px; color: #909399; }
+    .tag {
+      display: inline-block; padding: 2px 8px; border: 1px solid #e9e9eb;
+      border-radius: 4px; font-size: 12px; color: #73767a; background: #f4f4f5; white-space: nowrap;
+    }
+    .tag.active { color: #3b8429; border-color: #e1f3d8; background: #f0f9eb; }
+    .tag.offline { color: #925e14; border-color: #faecd8; background: #fdf6ec; }
+    .pagination { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--muted); }
+    .page-btn, .page-current {
+      display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 5px;
+      border: 0; border-radius: 3px; color: var(--muted); background: #f4f4f5;
+    }
+    .page-btn:disabled { color: #909399; opacity: .65; }
+    .page-current { background: var(--primary); color: #fff; }
+    .message {
+      padding: 9px 12px; margin: 0 0 12px; border: 1px solid #d9ecff;
+      border-radius: 4px; color: #1267aa; background: #ecf5ff;
+    }
+    .message.error { background: #fef0f0; border-color: #fde2e2; color: #b43b3b; }
+    dialog {
+      width: min(730px, calc(100% - 32px)); max-width: none; max-height: calc(100% - 48px);
+      padding: 0; border: 0; border-radius: 4px; color: #303133;
+      box-shadow: 0 2px 12px #0003;
+    }
+    dialog::backdrop { background: #0008; }
+    #editor[open] { display: flex; flex-direction: column; overflow: hidden; }
+    #plan-form { display: flex; flex-direction: column; min-height: 0; }
+    #plan-form > .dialog-body { overflow: auto; }
+    #confirmation { width: min(420px, calc(100% - 32px)); }
+    .dialog-header {
+      display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 17px 20px 10px;
+    }
+    .dialog-header h2 { font-size: 18px; font-weight: 500; }
+    .icon-button { border: 0; background: transparent; color: #909399; font-size: 22px; line-height: 1; }
+    .icon-button:hover { color: var(--primary); }
+    .dialog-body { padding: 12px 20px 8px; }
+    .dialog-footer {
+      display: flex; flex: none; justify-content: flex-end; gap: 10px;
+      padding: 12px 20px 20px; background: #fff;
+    }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .field {
+      display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: start;
+      gap: 12px; margin-bottom: 15px;
+    }
+    .field-label { padding-top: 7px; text-align: right; color: var(--muted); }
+    .field-label.required::before { content: "*"; margin-right: 4px; color: var(--danger); }
+    .control {
+      min-width: 0; width: 100%; min-height: 36px; padding: 6px 10px;
+      border: 1px solid var(--input-line); border-radius: 4px; color: var(--muted); background: #fff;
+    }
+    .control:disabled { opacity: 1; color: var(--muted); background: #f5f7fa; }
+    .control::placeholder { color: #909399; }
+    .groups { border: 1px solid var(--input-line); border-radius: 4px; overflow: hidden; }
+    .store + .store { border-top: 1px solid var(--line); }
+    .store-bar {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      background: #f5f7fa; font-weight: 500;
+    }
+    .store-count { margin-left: auto; color: #73767a; font-size: 12px; }
+    .rooms { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 9px 12px 9px 24px; color: var(--muted); }
+    .rooms label, .store-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .groups input[type="checkbox"] { margin: 0; accent-color: var(--primary); inline-size: 14px; block-size: 14px; }
+    .hint { margin-top: 5px; color: #73767a; font-size: 12px; }
+    .cycle-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cycle-fields label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+    .switch {
+      appearance: none; display: block; position: relative; margin: 6px 0 0; width: 40px; height: 20px;
+      border: 0; border-radius: 12px; background: #b8bcc4; cursor: pointer;
+    }
+    .switch:checked { background: var(--primary); }
+    .switch::after {
+      content: ""; position: absolute; width: 16px; height: 16px; top: 2px; left: 2px;
+      border-radius: 50%; background: #fff;
+    }
+    .switch:checked::after { left: 22px; }
+    .switch:disabled { cursor: default; }
+    .rewards { table-layout: fixed; }
+    .rewards th, .rewards td { padding: 7px 8px; }
+    .rewards th:first-child { width: 33%; }
+    .rewards th:last-child { width: 63px; }
+    .rewards .btn { padding-inline: 7px; }
+    .reward-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+    .reward-footer .hint { margin: 0; }
+    @media (max-width: 600px) {
+      main, .breadcrumb { padding-inline: 12px; }
+      dialog { width: calc(100% - 20px); max-height: calc(100% - 24px); }
+      .dialog-header, .dialog-body, .dialog-footer { padding-inline: 14px; }
+      .field { grid-template-columns: 1fr; gap: 5px; }
+      .field-label { padding: 0; text-align: left; }
+      .rooms { padding-left: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="breadcrumb"><span>商戶端</span><span aria-hidden="true">/</span><span>簽到方案</span></header>
+  <main>
+    <div class="toolbar">
+      <h1>簽到方案</h1>
+      <button type="button" class="btn primary" id="create">創建方案</button>
+    </div>
+    <div id="list-error" class="message error" role="alert" hidden></div>
+    <div id="list-notice" class="message" role="status" hidden></div>
+    <div class="table-scroll" role="region" aria-label="簽到方案列表" tabindex="0">
+      <table class="list">
+        <thead>
+          <tr><th>序號</th><th>方案標題</th><th>適用房間</th><th>週期</th><th>自動循環</th><th>狀態</th><th>操作</th></tr>
+        </thead>
+        <tbody id="plan-list"></tbody>
+      </table>
+    </div>
+    <nav class="pagination" aria-label="方案列表分頁">
+      <span id="plan-total"></span>
+      <button type="button" class="page-btn" id="previous" aria-label="上一頁">‹</button>
+      <span class="page-current" id="page-number" aria-current="page"></span>
+      <button type="button" class="page-btn" id="next" aria-label="下一頁">›</button>
+    </nav>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="dialog-header">
+      <h2 id="editor-title"></h2>
+      <button type="button" class="icon-button" id="editor-dismiss" aria-label="關閉彈窗">×</button>
+    </div>
+    <form id="plan-form" novalidate>
+      <div class="dialog-body">
+        <div id="form-error" class="message error" role="alert" tabindex="-1" hidden></div>
+        <fieldset id="plan-fields">
+          <div class="field">
+            <label for="plan-title" class="field-label required">方案標題</label>
+            <input id="plan-title" class="control" type="text" placeholder="請輸入方案標題" required>
+          </div>
+          <div class="field">
+            <span id="room-label" class="field-label required">適用房間</span>
+            <div>
+              <div class="groups" id="room-groups" role="group" aria-labelledby="room-label"></div>
+              <p id="room-total" class="hint" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label required">週期設定</span>
+            <div class="cycle-fields">
+              <div>
+                <label for="cycle">週期類型</label>
+                <select id="cycle" class="control">
+                  <option value="week-1">一週</option>
+                  <option value="week-2">兩週</option>
+                  <option value="week-3">三週</option>
+                  <option value="month-1">自然月</option>
+                </select>
+              </div>
+              <div>
+                <label id="start-label" for="start"></label>
+                <select id="start" class="control" required></select>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="repeat" class="field-label">自動循環簽到</label>
+            <div>
+              <input type="checkbox" id="repeat" class="switch" aria-describedby="repeat-hint">
+              <p class="hint" id="repeat-hint"></p>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label required">簽到獎勵</span>
+            <div>
+              <table class="rewards" aria-label="簽到獎勵">
+                <thead><tr><th>累積簽到天數</th><th>獎勵商品</th><th class="reward-actions">操作</th></tr></thead>
+                <tbody id="rewards"></tbody>
+              </table>
+              <div class="reward-footer">
+                <button type="button" class="btn small primary" id="add-reward">新增獎勵</button>
+                <span id="reward-hint" class="hint"></span>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn" id="editor-close">取消</button>
+        <button type="submit" class="btn primary" id="save">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmation" aria-labelledby="confirm-title">
+    <div class="dialog-header"><h2 id="confirm-title">操作確認</h2></div>
+    <p id="confirm-copy" class="dialog-body"></p>
+    <form method="dialog" class="dialog-footer">
+      <button class="btn" value="cancel" autofocus>取消</button>
+      <button class="btn danger" value="confirm" id="confirm-action"></button>
+    </form>
+  </dialog>
+
+  <script>
+    const stores = [
+      { name: '城西店', rooms: [
+        { id: 101, name: '城西 1 號房' }, { id: 102, name: '城西 2 號房' }, { id: 103, name: '城西 3 號房' }
+      ] },
+      { name: '東門店', rooms: [
+        { id: 201, name: '東門 1 號房' }, { id: 202, name: '東門 2 號房' }
+      ] }
+    ]
+    const products = [
+      { id: 1, name: '飲品兌換券', listed: true },
+      { id: 2, name: '單場遊戲券', listed: true },
+      { id: 3, name: '桌遊體驗券', listed: true },
+      { id: 4, name: '雙人套票', listed: false }
+    ]
+    const plans = [
+      { id: 3, title: '週末到店簽到', roomIds: [101], period: 'week', periodCount: 1, startDay: 1,
+        repeat: true, rewards: [{ days: 3, productId: 1 }, { days: 7, productId: 2 }], status: 'active' },
+      { id: 2, title: '東門雙週簽到', roomIds: [201, 202], period: 'week', periodCount: 2, startDay: 5,
+        repeat: false, rewards: [{ days: 5, productId: 1 }, { days: 14, productId: 3 }], status: 'inactive' },
+      { id: 1, title: '每月簽到獎勵', roomIds: [102, 103, 202], period: 'month', periodCount: 1, startDay: 1,
+        repeat: true, rewards: [{ days: 10, productId: 1 }, { days: 30, productId: 3 }], status: 'offline' }
+    ]
+    const statuses = { inactive: '未啟用', active: '已啟用', offline: '已下架' }
+    const weeks = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
+    const roomNames = new Map(stores.flatMap(store => store.rooms.map(room => [room.id, room.name])))
+    const listedProducts = products.filter(product => product.listed)
+    const byId = id => document.getElementById(id)
+    const editor = byId('editor')
+    const confirmation = byId('confirmation')
+    const planList = byId('plan-list')
+    const cycle = byId('cycle')
+    const start = byId('start')
+    const repeat = byId('repeat')
+    const rewardList = byId('rewards')
+    const roomGroups = byId('room-groups')
+    const pageSize = 10
+    let page = 1
+    let nextId = 4
+    let editingPlan = null
+    let pendingAction = null
+
+    function button(label, style, onClick) {
+      const control = document.createElement('button')
+      control.type = 'button'
+      control.className = 'btn small ' + style
+      control.textContent = label
+      control.addEventListener('click', onClick)
+      return control
+    }
+
+    function message(id, text = '') {
+      const element = byId(id)
+      element.textContent = text
+      element.hidden = !text
+    }
+
+    function listMessage(text, error = false) {
+      message('list-error', error ? text : '')
+      message('list-notice', error ? '' : text)
+    }
+
+    function renderPlans() {
+      const visiblePlans = plans.filter(plan => !plan.deletedAt)
+      const pages = Math.max(1, Math.ceil(visiblePlans.length / pageSize))
+      page = Math.max(1, Math.min(page, pages))
+      const offset = (page - 1) * pageSize
+      planList.replaceChildren()
+
+      visiblePlans.slice(offset, offset + pageSize).forEach((plan, index) => {
+        const row = planList.insertRow()
+        row.insertCell().textContent = offset + index + 1
+        row.insertCell().textContent = plan.title
+        row.insertCell().textContent = plan.roomIds.map(id => roomNames.get(id)).join('、')
+        const cycleCell = row.insertCell()
+        const cycleValue = plan.period + '-' + plan.periodCount
+        cycleCell.textContent = Array.from(cycle.options).find(option => option.value === cycleValue).text
+        const day = document.createElement('span')
+        day.className = 'secondary'
+        day.textContent = plan.period === 'week' ? weeks[plan.startDay - 1] + '開始' : '每月 ' + plan.startDay + ' 日開始'
+        cycleCell.append(day)
+        row.insertCell().textContent = plan.repeat ? '開啟' : '關閉'
+        const tag = document.createElement('span')
+        tag.className = 'tag ' + plan.status
+        tag.textContent = statuses[plan.status]
+        row.insertCell().append(tag)
+        const actions = row.insertCell()
+        actions.append(button('查看', '', () => openEditor(plan, true)))
+
+        if (plan.status === 'active') {
+          actions.append(button('下架', 'danger', () => confirmAction(plan, '下架')))
+        } else {
+          actions.append(button('編輯', 'primary', () => openEditor(plan)),
+            button('啟用', 'success', () => activate(plan)))
+        }
+        if (plan.status === 'offline') {
+          actions.append(button('刪除', 'danger', () => confirmAction(plan, '刪除')))
+        }
+      })
+
+      if (!visiblePlans.length) {
+        const cell = planList.insertRow().insertCell()
+        cell.colSpan = 7
+        cell.className = 'empty'
+        cell.textContent = '暫無簽到方案'
+      }
+      byId('plan-total').textContent = '共 ' + visiblePlans.length + ' 筆'
+      byId('page-number').textContent = page
+      byId('previous').disabled = page === 1
+      byId('next').disabled = page === pages
+    }
+
+    function activate(plan) {
+      const overlaps = plans
+        .filter(other => other.id !== plan.id && other.status === 'active' && !other.deletedAt)
+        .flatMap(other => other.roomIds
+          .filter(id => plan.roomIds.includes(id))
+          .map(id => roomNames.get(id) + '（' + other.title + '）'))
+      if (overlaps.length) {
+        listMessage('啟用失敗。以下房間已有啟用中的方案：' + overlaps.join('、') + '。', true)
+        return
+      }
+      plan.status = 'active'
+      renderPlans()
+      listMessage('已啟用「' + plan.title + '」。')
+    }
+
+    function confirmAction(plan, action) {
+      pendingAction = { plan, action }
+      byId('confirm-copy').textContent = '確定要' + action + '「' + plan.title + '」嗎？'
+      byId('confirm-action').textContent = '確定' + action
+      confirmation.returnValue = ''
+      confirmation.showModal()
+    }
+
+    confirmation.addEventListener('close', () => {
+      const { plan, action } = pendingAction
+      pendingAction = null
+      if (confirmation.returnValue !== 'confirm') return
+      if (action === '下架') plan.status = 'offline'
+      else plan.deletedAt = new Date().toISOString()
+      renderPlans()
+      listMessage('已' + action + '「' + plan.title + '」。')
+    })
+
+    function buildRoomGroups(selectedIds) {
+      roomGroups.replaceChildren()
+      for (const store of stores) {
+        const group = document.createElement('section')
+        group.className = 'store'
+        group.innerHTML = '<div class="store-bar"><label><input type="checkbox" data-store><span></span></label><span class="store-count"></span></div><div class="rooms"></div>'
+        group.querySelector('label span').textContent = store.name
+        const rooms = group.querySelector('.rooms')
+        for (const room of store.rooms) {
+          const label = document.createElement('label')
+          const checkbox = document.createElement('input')
+          checkbox.type = 'checkbox'
+          checkbox.dataset.room = room.id
+          checkbox.checked = selectedIds.includes(room.id)
+          label.append(checkbox, room.name)
+          rooms.append(label)
+        }
+        roomGroups.append(group)
+      }
+      updateRoomCounts()
+    }
+
+    function updateRoomCounts() {
+      let total = 0
+      for (const group of roomGroups.children) {
+        const roomCount = group.querySelectorAll('[data-room]').length
+        const selected = group.querySelectorAll('[data-room]:checked').length
+        const checkbox = group.querySelector('[data-store]')
+        checkbox.checked = selected === roomCount
+        checkbox.indeterminate = selected > 0 && selected < roomCount
+        group.querySelector('.store-count').textContent = selected + ' / ' + roomCount + ' 間'
+        total += selected
+      }
+      byId('room-total').textContent = '共選擇 ' + total + ' 間房間'
+    }
+
+    roomGroups.addEventListener('change', event => {
+      if (event.target.matches('[data-store]')) {
+        for (const room of event.target.closest('.store').querySelectorAll('[data-room]')) {
+          room.checked = event.target.checked
+        }
+      }
+      updateRoomCounts()
+    })
+
+    function readCycle() {
+      const [period, count] = cycle.value.split('-')
+      const periodCount = Number(count)
+      return { period, periodCount, limit: period === 'week' ? periodCount * 7 : 31 }
+    }
+
+    function updateCycle(selectedDay = '') {
+      const { period, limit } = readCycle()
+      const weekly = period === 'week'
+      byId('start-label').textContent = weekly ? '開始星期' : '開始日期'
+      start.replaceChildren(new Option(weekly ? '請選擇星期' : '請選擇日期', ''))
+      const labels = weekly ? weeks : Array.from({ length: 28 }, (_, index) => (index + 1) + ' 日')
+      labels.forEach((label, index) => start.add(new Option(label, index + 1)))
+      start.value = selectedDay
+      for (const number of rewardList.querySelectorAll('[data-days]')) number.max = limit
+      byId('reward-hint').textContent = '可設定 1–' + limit + ' 天，依天數由小到大排序。'
+    }
+
+    cycle.addEventListener('change', () => {
+      const wasWeekly = byId('start-label').textContent === '開始星期'
+      updateCycle(wasWeekly === (readCycle().period === 'week') ? start.value : '')
+    })
+
+    function updateRepeat() {
+      byId('repeat-hint').textContent = repeat.checked ? '依所選週期自動循環。' : '首期結束後自動下架。'
+    }
+
+    function addReward(reward = {}, readOnly = false) {
+      rewardList.querySelector('.empty-rewards')?.remove()
+      const row = rewardList.insertRow()
+      row.innerHTML = '<td><input class="control" type="number" min="1" step="1" aria-label="累積簽到天數" data-days></td><td><select class="control" aria-label="獎勵商品" data-product></select></td><td class="reward-actions"></td>'
+      const number = row.querySelector('[data-days]')
+      number.max = readCycle().limit
+      number.value = reward.days ?? ''
+      number.addEventListener('change', sortRewards)
+      const select = row.querySelector('[data-product]')
+      select.add(new Option('請選擇商品', ''))
+      for (const product of listedProducts) select.add(new Option(product.name, product.id))
+      const previousProduct = products.find(product => product.id === reward.productId && !product.listed)
+      if (previousProduct) {
+        const option = new Option(previousProduct.name + '（已下架）', previousProduct.id)
+        option.disabled = true
+        select.add(option)
+      }
+      select.value = reward.productId ?? ''
+      row.lastElementChild.hidden = readOnly
+      row.lastElementChild.append(button('刪除', '', () => {
+        row.remove()
+        if (!rewardList.rows.length) {
+          const empty = rewardList.insertRow()
+          empty.className = 'empty-rewards'
+          const cell = empty.insertCell()
+          cell.colSpan = 3
+          cell.className = 'empty'
+          cell.textContent = '暫無獎勵'
+        }
+      }))
+    }
+
+    function sortRewards() {
+      const rows = Array.from(rewardList.rows).filter(row => !row.classList.contains('empty-rewards'))
+      const days = row => Number(row.querySelector('[data-days]').value) || Infinity
+      const sorted = rows.slice().sort((first, second) => days(first) - days(second))
+      sorted.forEach((row, index) => {
+        if (rewardList.rows[index] !== row) rewardList.insertBefore(row, rewardList.rows[index])
+      })
+    }
+
+    function openEditor(plan = null, readOnly = false) {
+      editingPlan = plan
+      byId('editor-title').textContent = (readOnly ? '查看' : plan ? '編輯' : '創建') + '簽到方案'
+      byId('plan-title').value = plan?.title ?? ''
+      byId('plan-fields').disabled = readOnly
+      byId('editor-close').textContent = readOnly ? '關閉' : '取消'
+      byId('save').hidden = readOnly
+      byId('add-reward').hidden = readOnly
+      document.querySelector('.rewards th.reward-actions').hidden = readOnly
+      message('form-error')
+      buildRoomGroups(plan?.roomIds ?? [])
+      cycle.value = plan ? plan.period + '-' + plan.periodCount : 'week-1'
+      rewardList.replaceChildren()
+      updateCycle(plan?.startDay ?? '')
+      repeat.checked = plan?.repeat ?? true
+      updateRepeat()
+      for (const reward of plan?.rewards ?? [{}]) addReward(reward, readOnly)
+      sortRewards()
+      editor.showModal()
+      if (!readOnly) byId('plan-title').focus()
+    }
+
+    function formError(text) {
+      message('form-error', text)
+      byId('form-error').focus()
+    }
+
+    byId('plan-form').addEventListener('input', () => message('form-error'))
+    byId('plan-form').addEventListener('submit', event => {
+      event.preventDefault()
+      if (byId('plan-fields').disabled) return
+      const title = byId('plan-title').value.trim()
+      const roomIds = Array.from(roomGroups.querySelectorAll('[data-room]:checked'), input => Number(input.dataset.room))
+      const { period, periodCount, limit } = readCycle()
+      const startDay = Number(start.value)
+      const rewards = Array.from(rewardList.querySelectorAll('[data-days]'), input => ({
+        days: Number(input.value),
+        productId: Number(input.closest('tr').querySelector('[data-product]').value)
+      }))
+      if (!title) return formError('請輸入方案標題。')
+      if (!roomIds.length) return formError('請至少選擇一間房間。')
+      if (!startDay) return formError('請選擇' + byId('start-label').textContent + '。')
+      if (!rewards.length) return formError('請至少新增一項簽到獎勵。')
+      if (rewards.some(reward => !Number.isInteger(reward.days) || reward.days < 1 || reward.days > limit)) {
+        return formError('累積簽到天數須為 1–' + limit + ' 的整數。')
+      }
+      if (new Set(rewards.map(reward => reward.days)).size !== rewards.length) {
+        return formError('累積簽到天數不可重複。')
+      }
+      if (rewards.some(reward => !listedProducts.some(product => product.id === reward.productId))) {
+        return formError('請為每列獎勵選擇一件已上架商品。')
+      }
+
+      rewards.sort((first, second) => first.days - second.days)
+      const values = { title, roomIds, period, periodCount, startDay, repeat: repeat.checked, rewards }
+      if (editingPlan) Object.assign(editingPlan, values)
+      else {
+        plans.unshift({ id: nextId++, ...values, status: 'inactive' })
+        page = 1
+      }
+      editor.close()
+      renderPlans()
+      listMessage('已儲存「' + title + '」。')
+    })
+
+    byId('create').addEventListener('click', () => openEditor())
+    byId('editor-close').addEventListener('click', () => editor.close())
+    byId('editor-dismiss').addEventListener('click', () => editor.close())
+    byId('add-reward').addEventListener('click', () => {
+      addReward()
+      rewardList.lastElementChild.querySelector('[data-days]').focus()
+    })
+    byId('previous').addEventListener('click', () => { page--; renderPlans() })
+    byId('next').addEventListener('click', () => { page++; renderPlans() })
+    repeat.addEventListener('change', updateRepeat)
+    renderPlans()
+  </script>
+</body>
+</html>
